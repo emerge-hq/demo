@@ -1,0 +1,37 @@
+name: cr-reach
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+  copilot-requests: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe-cloud-agent-endpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          probe() {
+            name="$1"; url="$2"
+            echo "===== $name GET $url"
+            body_file="/tmp/body_$name.json"
+            code=$(curl -sS -o "$body_file" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2026-03-10" \
+              "$url")
+            echo "HTTP_CODE=$code"
+            cat "$body_file"
+            echo
+          }
+          probe A "https://api.github.com/repos/emerge-hq/demo/copilot/cloud-agent/configuration"
+          probe B "https://api.github.com/orgs/emerge-hq/agents/secrets"
+          probe C "https://api.github.com/agents/tasks?per_page=1"
+          probe D "https://api.github.com/agents/automations?per_page=1"
+          probe E "https://api.github.com/orgs/emerge-hq/actions/secrets"
+          probe F "https://api.github.com/repos/emerge-hq/demo/actions/workflows"
